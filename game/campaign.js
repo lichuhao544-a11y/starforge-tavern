@@ -117,7 +117,9 @@ function finishDuel() {
     rivalTag: rival.tag,
     round: game.round,
     roundDmg: frame.p.roundDmg,
+    hpLost: frame.p.hpLost,
     openLaneDmg: frame.p.openLaneDmg,
+    openLaneHpLost: frame.p.openLaneHpLost,
     openLanesHit: frame.p.openLanesHit.slice(),
     emptyLanes,
     activeBonds,
@@ -128,7 +130,7 @@ function finishDuel() {
   frame = null
   game.team.back.fill(null)
   game.foe.back.fill(null)
-  game.log.push('Round ' + game.round + ' vs ' + rival.name + ' (' + rival.tag + ') · You ' + game.life + ' HP (-' + game.lastBattle.roundDmg + ') / Rival ' + game.foeLife + ' HP')
+  game.log.push('Round ' + game.round + ' vs ' + rival.name + ' (' + rival.tag + ') · You ' + game.life + ' HP (-' + game.lastBattle.hpLost + ' HP) / Rival ' + game.foeLife + ' HP')
   if (!game.life) { screenName = 'loss'; chime(330, 262, 196, 131); return }
   const win = !game.foeLife
   if (win && game.level === rivals.length - 1) { screenName = 'win'; chime(330, 415, 494, 659, 988); return }
@@ -183,7 +185,15 @@ function act(id) {
     if (starUp(game.team, name)) {
       game.decisions.starred.push({ unit: name, round: game.round })
       recipe = selected = null
-      message = name + ' ★★! Both bonds kept. Press Battle or deploy a trap.'
+      const kept = Object.entries(bondCounts(game.team.front)).filter(([, v]) => v >= 2).map(([k]) => k)
+      const bondMsg = kept.length === 2
+        ? 'Both bonds kept.'
+        : kept.length === 1
+          ? kept[0] + ' bond kept.'
+          : kept.length > 2
+            ? 'All ' + kept.length + ' bonds kept.'
+            : 'Double base stats, both lanes kept.'
+      message = name + ' ★★! ' + bondMsg + ' Press Battle or deploy a trap.'
       chime(440, 554, 659, 880)
     }
   } else if (id === 'melt' && recipe) {

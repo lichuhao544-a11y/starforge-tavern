@@ -6,7 +6,9 @@ function combatSide(team, hp) {
     hp,
     startHp: hp,
     roundDmg: 0,
+    hpLost: 0,
     openLaneDmg: 0,
+    openLaneHpLost: 0,
     openLanesHit: [],
     trapsTriggered: [],
     back: team.back.slice(),
@@ -22,15 +24,18 @@ function absorb(target, amount) {
 
 function damageCaptain(side, amount, sourceLane = -1) {
   const remainingCap = Math.max(0, CAPTAIN_ROUND_DAMAGE_CAP - side.roundDmg)
-  const dealt = Math.min(amount, remainingCap)
-  if (dealt <= 0) return 0
-  side.roundDmg += dealt
-  side.hp = Math.max(0, side.hp - dealt)
+  const incoming = Math.min(amount, remainingCap)
+  if (incoming <= 0) return 0
+  const lost = Math.min(side.hp, incoming)
+  side.roundDmg += incoming
+  side.hpLost += lost
+  side.hp -= lost
   if (sourceLane >= 0) {
-    side.openLaneDmg += dealt
+    side.openLaneDmg += incoming
+    side.openLaneHpLost += lost
     if (!side.openLanesHit.includes(sourceLane + 1)) side.openLanesHit.push(sourceLane + 1)
   }
-  return dealt
+  return lost
 }
 
 function triggerTrap(trapName, attacker, defenderSide, rivalTrait) {
@@ -70,22 +75,25 @@ function applyRivalTraitBeat(p, e, beat, context) {
   }
 }
 
-function volley(side, enemy, opposingHP, enemyTrait) {
+function volley(side, enemy, opposingHP, ownStartMana, enemyTrait) {
   const hits = []
+  const manaDrains = []
   for (const [lane, u] of side.front.entries()) {
     if (!u) continue
     u.cast = false
     u.snared = ''
     u.note = ''
+    let readyMana = ownStartMana[lane]
     const trapName = enemy.back[lane]
     if (trapName) {
       enemy.back[lane] = null
       const res = triggerTrap(trapName, u, enemy, enemyTrait)
       u.note = res.note
+      if (trapName === 'Frostpin') readyMana = 0
       if (res.cancelAttack || u.hp <= 0) continue
     }
     let hit = u.atk
-    if (u.mana >= 90) {
+    if (readyMana >= 90) {
       u.mana = 0
       u.cast = true
       const crew = side.front.filter(Boolean)
@@ -114,7 +122,7 @@ function volley(side, enemy, opposingHP, enemyTrait) {
           break
         }
         case 'drainMana':
-          if (enemy.front[lane]) enemy.front[lane].mana = Math.max(0, enemy.front[lane].mana - 45)
+          manaDrains.push([lane, 45])
           hit += 2
           break
         case 'stoke':
@@ -125,7 +133,7 @@ function volley(side, enemy, opposingHP, enemyTrait) {
           u.armor += 2
           break
         case 'vortex':
-          if (enemy.front[lane]) enemy.front[lane].mana = Math.max(0, enemy.front[lane].mana - 45)
+          manaDrains.push([lane, 45])
           hits.push([-1, 2, -1])
           break
         case 'hearth':
@@ -140,11 +148,14 @@ function volley(side, enemy, opposingHP, enemyTrait) {
     } else u.mana = Math.min(90, u.mana + 45)
     hits.push(enemy.front[lane] ? [lane, hit, lane] : [-1, hit >= 5 ? 2 : 1, lane])
   }
-  return hits
+  return { hits, manaDrains }
 }
 
-function receive(side, hits) {
-  for (const [lane, damage, fromLane] of hits) {
+function receive(side, actions) {
+  for (const [lane, amount] of actions.manaDrains) {
+    if (side.front[lane]) side.front[lane].mana = Math.max(0, side.front[lane].mana - amount)
+  }
+  for (const [lane, damage, fromLane] of actions.hits) {
     if (lane === -1) damageCaptain(side, damage, fromLane)
     else if (side.front[lane]) absorb(side.front[lane], damage)
   }
@@ -162,8 +173,10 @@ function resolveDuel(player, foe, life, foeLife, context = {}) {
     applyRivalTraitBeat(p, e, beat, context)
     const playerHP = p.front.map(u => u?.hp || 0)
     const rivalHP = e.front.map(u => u?.hp || 0)
-    const left = volley(p, e, rivalHP, context.rivalTrait)
-    const right = volley(e, p, playerHP, '')
+    const playerMana = p.front.map(u => u?.mana || 0)
+    const rivalMana = e.front.map(u => u?.mana || 0)
+    const left = volley(p, e, rivalHP, playerMana, context.rivalTrait)
+    const right = volley(e, p, playerHP, rivalMana, '')
     receive(e, left)
     receive(p, right)
     save()

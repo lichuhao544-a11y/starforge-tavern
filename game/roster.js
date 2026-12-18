@@ -15,6 +15,7 @@ const FORGE_KILNKEEPER = {
   bondsLost: ['Ward', 'Ember'],
   laneVacated: 1,
   gainedSkill: 'Strike twice & gain 3 armor',
+  forgeAction: 'strike twice',
   starUpRule: 'STAR UP: keep both bonds',
   forgeRule: 'FORGE: strike twice, break both bonds, leave a lane empty'
 }
@@ -25,8 +26,9 @@ const FORGE_WINDCHIME = {
   bondsLost: ['Gale', 'Ward'],
   laneVacated: 1,
   gainedSkill: 'Crew gains +2 ATK',
+  forgeAction: 'buff crew +2 ATK',
   starUpRule: 'STAR UP: keep both bonds',
-  forgeRule: 'FORGE: buff crew +2 ATK, break bonds, leave a lane empty'
+  forgeRule: 'FORGE: buff crew +2 ATK, break both bonds, leave a lane empty'
 }
 const FORGE_SUNHOOK = {
   id: 'sunhook',
@@ -35,8 +37,9 @@ const FORGE_SUNHOOK = {
   bondsLost: ['Ward', 'Ember'],
   laneVacated: 1,
   gainedSkill: 'Drain 5 HP in lane',
+  forgeAction: 'drain 5 HP in lane',
   starUpRule: 'STAR UP: keep both bonds',
-  forgeRule: 'FORGE: drain 5 HP in lane, break bonds, leave a lane empty'
+  forgeRule: 'FORGE: drain 5 HP in lane, break both bonds, leave a lane empty'
 }
 const FORGE_VORTEX = {
   id: 'vortex',
@@ -44,9 +47,10 @@ const FORGE_VORTEX = {
   result: 'Vortex',
   bondsLost: ['Gale', 'Ward'],
   laneVacated: 1,
-  gainedSkill: 'Steal 45 mana & deal 2 to rival HP',
+  gainedSkill: 'Drain 45 mana & deal 2 to rival HP',
+  forgeAction: 'drain 45 mana & snipe 2',
   starUpRule: 'STAR UP: keep both bonds',
-  forgeRule: 'FORGE: steal 45 mana & snipe 2, break bonds, leave a lane empty'
+  forgeRule: 'FORGE: drain 45 mana & snipe 2, break both bonds, leave a lane empty'
 }
 const FORGE_HEARTH = {
   id: 'hearth',
@@ -55,8 +59,9 @@ const FORGE_HEARTH = {
   bondsLost: ['Ward', 'Ember'],
   laneVacated: 1,
   gainedSkill: 'Heal crew 3 & gain 2 armor',
+  forgeAction: 'heal crew 3 & armor',
   starUpRule: 'STAR UP: keep both bonds',
-  forgeRule: 'FORGE: heal crew 3 & armor, break bonds, leave a lane empty'
+  forgeRule: 'FORGE: heal crew 3 & armor, break both bonds, leave a lane empty'
 }
 const FORGE_FLARE = {
   id: 'flare',
@@ -65,8 +70,9 @@ const FORGE_FLARE = {
   bondsLost: ['Ember', 'Gale'],
   laneVacated: 1,
   gainedSkill: 'Strike for +5 & allies +30 mana',
+  forgeAction: 'strike +5 & charge crew',
   starUpRule: 'STAR UP: keep both bonds',
-  forgeRule: 'FORGE: strike +5 & charge crew, break bonds, leave a lane empty'
+  forgeRule: 'FORGE: strike +5 & charge crew, break both bonds, leave a lane empty'
 }
 const FORGE_RECIPES = [
   FORGE_KILNKEEPER,
@@ -99,13 +105,13 @@ const units = {
   Wick:       [1, 3, 3, ['Ember'],          'burn',      'Strike for +4',                       '+4 DMG'],
   Carver:     [3, 5, 3, ['Ember'],          'leech',     'Drain 3 HP in lane',                  'DRAIN 3'],
   Anchor:     [3, 2, 9, ['Ward'],           'wall',      'Give crew 2 armor',                   'CREW +2A'],
-  Siphon:     [2, 2, 6, ['Gale', 'Ward'],   'drainMana', 'Steal 45 mana in lane & +2 DMG',      'STEAL M'],
+  Siphon:     [2, 2, 6, ['Gale', 'Ward'],   'drainMana', 'Drain 45 mana in lane & +2 DMG',      'DRAIN M'],
   Bellows:    [2, 3, 5, ['Ember', 'Gale'],  'stoke',     'All allies gain +30 mana',            '+30 MANA'],
   Brazier:    [3, 4, 6, ['Ember', 'Ward'],  'scorch',    'Strike for +2 & gain 2 armor',        '+2 / 2A'],
   Kilnkeeper: [5, 6, 11, ['Alloy'],         'kiln',      'Strike twice & gain 3 armor',         '2× +3A'],
   Windchime:  [4, 4, 9,  ['Alloy'],         'gust',      'Crew gains +2 ATK',                   'CREW +2'],
   Sunhook:    [6, 7, 8,  ['Alloy'],         'hook',      'Drain 5 HP in lane',                  'DRAIN 5'],
-  Vortex:     [5, 5, 10, ['Alloy'],         'vortex',    'Steal 45 mana & deal 2 to rival HP',  '45M +2'],
+  Vortex:     [5, 5, 10, ['Alloy'],         'vortex',    'Drain 45 mana & deal 2 to rival HP',  '45M +2'],
   Hearth:     [6, 5, 12, ['Alloy'],         'hearth',    'Heal crew 3 & gain 2 armor',          'HEAL+2A'],
   Flare:      [5, 7, 7,  ['Alloy'],         'flare',     'Strike for +5 & allies +30 mana',     '+5 +30M']
 }

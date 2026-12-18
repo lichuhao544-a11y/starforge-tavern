@@ -30,7 +30,7 @@ Keyboard shortcuts: `Tab` + `Enter` operate buttons, `B` starts battle, `F` open
 | `FORGE_KILNKEEPER` | Guard + Smith | Kilnkeeper 6/11 | Strike twice & gain 3 armor | Ward, Ember · vacate 1 lane |
 | `FORGE_WINDCHIME` | Drifter + Piper | Windchime 4/9 | Crew gains +2 ATK | Gale, Ward · vacate 1 lane |
 | `FORGE_SUNHOOK` | Anchor + Carver | Sunhook 7/8 | Drain 5 HP in lane | Ward, Ember · vacate 1 lane |
-| `FORGE_VORTEX` | Siphon + Scout | Vortex 5/10 | Steal 45 mana & deal 2 to rival HP | Gale, Ward · vacate 1 lane |
+| `FORGE_VORTEX` | Siphon + Scout | Vortex 5/10 | Drain 45 mana & deal 2 to rival HP | Gale, Ward · vacate 1 lane |
 | `FORGE_HEARTH` | Patcher + Brazier | Hearth 5/12 | Heal crew 3 & gain 2 armor | Ward, Ember · vacate 1 lane |
 | `FORGE_FLARE` | Wick + Bellows | Flare 7/7 | Strike for +5 & allies +30 mana | Ember, Gale · vacate 1 lane |
 

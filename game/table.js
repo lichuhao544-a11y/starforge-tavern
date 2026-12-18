@@ -107,10 +107,13 @@ function fusion() {
   const cardA = pick(a), cardB = pick(b)
   const lostParts = preview.lost.map(g => '<b>' + g + '</b> (' + guilds[g] + ')')
   const loseText = (lostParts.length ? lostParts.join(' · ') + ' · ' : '') + '<b>1 empty lane</b>'
+  const keepSub = starBranch.bondsKept.length
+    ? 'Keep ' + starBranch.partnerKept + ' · Keep ' + starBranch.bondsKept.join(' + ')
+    : 'Keep ' + starBranch.partnerKept + ' · Keep both lanes'
   const starBtnLabel = starBranch.available
-    ? '<span>★ STAR UP · ' + starBranch.unit + ' ★★ ' + starBranch.upgraded.atk + '/' + starBranch.upgraded.hp + '</span><small>Keep ' + starBranch.partnerKept + ' · Keep ' + starBranch.bondsKept.join(' + ') + '</small>'
-    : '<span>KEEP BOTH · SAVE FOR ★★</span><small>Keep bonds & both lanes</small>'
-  const forgeBtnLabel = '<span>⚒ FORGE ' + recipe.result + ' ' + forgeBranch.resultUnit.atk + '/' + forgeBranch.resultUnit.hp + '</span><small>Break ' + (preview.lost.join(' + ') || 'pair') + ' · Leave Lane ' + preview.vacated.lanes.join(', ') + ' empty</small>'
+    ? '<span>★ STAR UP · ' + starBranch.unit + ' ★★ ' + starBranch.upgraded.atk + '/' + starBranch.upgraded.hp + '</span><small>' + keepSub + '</small>'
+    : '<span>KEEP BOTH · SAVE FOR ★★</span><small>' + (starBranch.bondsKept.length ? 'Keep ' + starBranch.bondsKept.join(' + ') + ' & both lanes' : 'Keep both lanes') + '</small>'
+  const forgeBtnLabel = '<span>⚒ FORGE ' + recipe.result + ' ' + forgeBranch.resultUnit.atk + '/' + forgeBranch.resultUnit.hp + '</span><small>' + (preview.lost.length ? 'Break ' + preview.lost.join(' + ') : 'Break 0 bonds') + ' · Leave Lane ' + preview.vacated.lanes.join(', ') + ' empty</small>'
   const buffHint = [cardA, cardB]
     .filter(u => u.bondNotes.length)
     .map(u => u.name + ' ' + u.atk + '/' + u.hp + ' (' + u.bondNotes.map(x => x.label.replace(' HP ', ' ').replace(' ATK ', ' ')).join(', ') + ')')
@@ -209,11 +212,11 @@ function summaryPanel(end) {
       '<div class="sum-stats">' + rivals.length + ' / ' + rivals.length + ' RIVALS &nbsp; ✦ &nbsp; ' + game.life + ' HP LEFT &nbsp; ✦ &nbsp; ' + game.round + ' ROUNDS &nbsp; ✦ &nbsp; ' + game.forges + ' FUSED</div>' +
     '</div>'
   }
-  const b = game.lastBattle || { rivalName: rivals[game.level].name, rivalTag: rivals[game.level].tag, round: game.round, openLanesHit: [], openLaneDmg: 0, emptyLanes: [], activeBonds: [], brokenBonds: d.brokenBonds }
+  const b = game.lastBattle || { rivalName: rivals[game.level].name, rivalTag: rivals[game.level].tag, round: game.round, roundDmg: 0, hpLost: 0, openLanesHit: [], openLaneDmg: 0, openLaneHpLost: 0, emptyLanes: [], activeBonds: [], brokenBonds: d.brokenBonds }
   const brokeStr = b.brokenBonds.length ? b.brokenBonds.join(' + ') : (b.activeBonds.length ? 'Kept ' + b.activeBonds.join(', ') : 'No active bonds')
   const openStr = b.openLanesHit.length
-    ? 'Lane ' + b.openLanesHit.join(', ') + ' empty (-' + b.openLaneDmg + ' HP)'
-    : (b.emptyLanes.length ? 'Lane ' + b.emptyLanes.join(', ') + ' open' : 'Outscaled in clash (-' + b.roundDmg + ' HP)')
+    ? 'Lane ' + b.openLanesHit.join(', ') + ' empty (' + b.openLaneDmg + ' DMG)'
+    : (b.emptyLanes.length ? 'Lane ' + b.emptyLanes.join(', ') + ' open' : 'Outscaled in clash (' + b.roundDmg + ' DMG)')
   return '<div class="summary loss-sum">' +
     '<div class="sum-row"><span><b>FELL TO:</b> ' + b.rivalName + ' (' + b.rivalTag + ') · R' + b.round + '</span><span><b>BONDS BROKEN:</b> ' + brokeStr + '</span><span><b>OPEN LANE:</b> ' + openStr + '</span></div>' +
     '<div class="sum-stats">' + game.level + ' / ' + rivals.length + ' RIVALS &nbsp; ✦ &nbsp; 0 HP &nbsp; ✦ &nbsp; ' + game.round + ' ROUNDS &nbsp; ✦ &nbsp; ' + game.forges + ' FUSED</div>' +

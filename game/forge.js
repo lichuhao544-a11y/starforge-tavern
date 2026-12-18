@@ -46,6 +46,26 @@ function forgePreview(team, rule) {
   return { row, lost, vacated, emptyIndex, alternative, after, progress, rule }
 }
 
+function starUpHeadline(starTarget, bondsKept) {
+  const prefix = starTarget ? 'STAR UP' : 'KEEP BOTH'
+  if (bondsKept.length === 2) return prefix + ': keep both bonds'
+  if (bondsKept.length === 1) return prefix + ': keep ' + bondsKept[0] + ' bond'
+  if (bondsKept.length > 2) return prefix + ': keep all ' + bondsKept.length + ' bonds'
+  return prefix + ': keep both lanes (0 bonds)'
+}
+
+function forgeHeadline(rule, bondsLost) {
+  const action = rule.forgeAction || rule.gainedSkill.toLowerCase()
+  const lossPhrase = bondsLost.length === 2
+    ? 'break both bonds'
+    : bondsLost.length === 1
+      ? 'break ' + bondsLost[0] + ' bond'
+      : bondsLost.length > 2
+        ? 'break ' + bondsLost.length + ' bonds'
+        : 'break 0 bonds'
+  return 'FORGE: ' + action + ', ' + lossPhrase + ', leave a lane empty'
+}
+
 function compareStarUpVsForge(team, rule) {
   const preview = forgePreview(team, rule)
   const [a, b] = rule.ingredients
@@ -64,7 +84,7 @@ function compareStarUpVsForge(team, rule) {
       upgraded: starTarget ? enlisted(piece(starTarget, 2), starRow) : null,
       bondsKept: starBonds,
       lanesKept: team.front.filter(Boolean).length,
-      headline: rule.starUpRule || STAR_UP_TRADEOFF
+      headline: starUpHeadline(starTarget, starBonds)
     },
     forge: {
       ingredients: rule.ingredients,
@@ -74,7 +94,7 @@ function compareStarUpVsForge(team, rule) {
       bondsLost: preview.lost,
       laneVacated: preview.vacated,
       alloyCount: preview.after.Alloy,
-      headline: rule.forgeRule || FORGE_TRADEOFF
+      headline: forgeHeadline(rule, preview.lost)
     },
     preview
   }
