@@ -1,45 +1,59 @@
-# Starforge Tavern · 星炉酒馆
+# STARFORGE TAVERN: star up and keep both bonds — or forge, strike twice, and leave a lane empty: 18 units, 6 fusions, 6 rivals, 3 traps
 
 [![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/lichuhao544-a11y/starforge-tavern/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
-[![reward](https://make.fun/badge/best-card-game-20261218-0000/lichuhao544-a11y/starforge-tavern/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/lichuhao544-a11y/starforge-tavern/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
 
-Your third Guard can earn a second star or go into the furnace. A Kilnkeeper can turn a fight with a double strike, but melting your pair opens a lane and can break two bonds.
+**STAR UP: keep both bonds** vs **FORGE: strike twice, break both bonds, leave a lane empty.**
 
-![Guard and Smith at the mouth of the forge](screenshots/01-forge.jpg)
+![Guard and Smith forge tradeoff comparison](screenshots/01-forge.jpg)
 
 ## Play offline
 
-Download the repository, extract it, then open **game/index.html** in desktop Chrome. No server, installation or connection is needed. Click **Enter Tavern**, then buy the Guard on the left of the shop. Both choices are live.
+Download the repository, extract it, then open **game/index.html** in desktop Chrome. No server, installation or connection is needed. Click **Enter Tavern**, then follow the 3-step round-1 guide: buy the Guard on the left of the shop to open the live comparison between starring up Guard (keeping Ward + Ember) and forging Kilnkeeper (breaking both bonds and vacating Lane 3).
 
-- Buy into your hand. Click a card, then a lane to deploy it. Select a deployed unit to move, swap, recall or sell. Buy XP twice to add a crew slot.
-- The coin is cost. The sword is attack and the heart is health. Hover for guilds and abilities. Two guild members activate their bonus. A blue bar means the next strike casts.
-- Deploy one copy and keep two in hand for a two-star unit with double base stats. Forging uses two one-star units on the table. If one is ready to star up, the newest matching reserve goes into the furnace and the veteran returns to hand.
-- Set Cinder behind a lane to cancel an attack and deal 4 damage. Each trap lasts one battle.
-- Battle runs six exchanges or ends early at zero HP. An open lane hits the captain for 1 damage, or 2 at 5+ attack. At the bell, the stronger surviving crew by attack, health and armor deals 5. A tie deals 2 to both captains. You lose if both reach zero.
-- Surviving rivals play from their visible reserve when they have a free lane or a replaceable recruit. Units recover each round. A victory heals 5 captain HP. Save gold for interest and chain wins for extra income.
+- Buy from the **SHOP** into **YOUR HAND** (hand cards show base stats; board cards tag active bond bonuses such as `+2 HP Ward` or `+1 ATK Ember`). Click a card, then a lane to deploy. Click a deployed unit to move, swap, recall or sell. Buy XP twice to expand your crew slot cap up to 5.
+- Two members of the same guild activate their bond: **Ward** (+2 HP), **Ember** (+1 ATK), **Gale** (+45 mana), **Alloy** (+3 HP).
+- **Star up**: one copy on board plus two in hand upgrades to `★★` with double base stats and keeps all bonds intact.
+- **Forge**: melts two `★` board ingredients into one **Alloy** unit, gaining a stronger full-mana skill while breaking their original guild bonds (`bondLoss`) and vacating 1 lane (`laneVacated`).
+- **3 Rear Traps** (single battle use): **Cinder** (cancel first strike & deal 4), **Frostpin** (zero attacker mana & deal 3), **Spikewire** (deal 3, strip 2 armor & -1 ATK).
+- **Auto Duel**: up to 6 simultaneous clashes per round. Open lanes deal 1 captain damage (2 at 5+ ATK). At the bell, the stronger surviving board deals 5 (tie 2). Captain damage per round is hard-capped at **8** (`CAPTAIN_ROUND_DAMAGE_CAP = 8`). Beat all 6 rivals to win; each rival victory heals 5 HP.
 
-Tab and Enter operate buttons. B starts battle, F previews a forge, Esc backs out and M toggles sound. The same decisions reproduce the same campaign from seed 1218.
+Keyboard shortcuts: `Tab` + `Enter` operate buttons, `B` starts battle, `F` opens forge preview, `Esc` backs out, `M` toggles sound. Seed `1218` makes runs deterministic.
 
-## The forge book
+## Forge rules (6 named recipes)
 
-[The roster](game/roster.js) contains 12 units including the 3 fusion results, 3 rivals and 1 trap in a single campaign. All fusions reduce the deployed count by one. Each result belongs to Alloy instead of its ingredients' guilds.
+[game/roster.js](game/roster.js) defines 18 units (12 base + 6 Alloy fusions), 6 named forge rules, 3 traps and 6 rivals; [game/forge.js](game/forge.js) enforces `bondLoss`, `laneVacated`, and `compareStarUpVsForge`.
 
-| Ingredients | Result | Full mana | What you give up |
-| --- | --- | --- | --- |
-| Guard + Smith | Kilnkeeper 6/11 | Double strike and 3 armor | Ward and Ember contributors, a possible two-star Guard |
-| Drifter + Piper | Windchime 4/9 | Crew gains 2 attack | Two Gale contributors, a Ward contributor and Drifter's double strike |
-| Anchor + Carver | Sunhook 7/8 | Drain up to 5 health | Ward and Ember contributors and Anchor's crew armor |
+| Rule | Ingredients | Result | Full-mana skill | Bonds lost & lane cost |
+| --- | --- | --- | --- | --- |
+| `FORGE_KILNKEEPER` | Guard + Smith | Kilnkeeper 6/11 | Strike twice & gain 3 armor | Ward, Ember · vacate 1 lane |
+| `FORGE_WINDCHIME` | Drifter + Piper | Windchime 4/9 | Crew gains +2 ATK | Gale, Ward · vacate 1 lane |
+| `FORGE_SUNHOOK` | Anchor + Carver | Sunhook 7/8 | Drain 5 HP in lane | Ward, Ember · vacate 1 lane |
+| `FORGE_VORTEX` | Siphon + Scout | Vortex 5/10 | Steal 45 mana & deal 2 to rival HP | Gale, Ward · vacate 1 lane |
+| `FORGE_HEARTH` | Patcher + Brazier | Hearth 5/12 | Heal crew 3 & gain 2 armor | Ward, Ember · vacate 1 lane |
+| `FORGE_FLARE` | Wick + Bellows | Flare 7/7 | Strike for +5 & allies +30 mana | Ember, Gale · vacate 1 lane |
+
+## 6 rivals that change your plan
+
+| Rival | Archetype | What it forces you to change |
+| --- | --- | --- |
+| **Miso** | Balanced Opener | Make the opening Guard `★★` vs Kilnkeeper forge tradeoff and fill any vacated lane. |
+| **Siphon** | Mana Drain | Drains 30 mana every second clash and runs Siphon + Frostpin; forces early high-base Alloy forging or moving casters off drain lanes. |
+| **Bramble** | Trap Chain | Chains 3 rear traps and resets Spikewire onto your highest-ATK lane; forces lane swaps so tanks clear traps before carries attack. |
+| **Clove** | Armor Line | Stacks Ward armor and Patcher heals behind Cinder; forces crew expansion, 2-star scaling or burst forging. |
+| **Gild** | Tempo Rush | Gains +1 crew ATK if you hoard 10+ gold and swaps in heavy reserves; forces spending gold now instead of saving for interest. |
+| **Soot** | Alloy Master | Dual Alloy bosses (Sunhook + Kilnkeeper) with Cinder & Frostpin; forces full-board lane counterplay and traps. |
 
 ## Build the competition dossier
 
-With Node 22.18 or later, run the following from the repository root in PowerShell.
+With Node 22.18 or later, run from the repository root in PowerShell:
 
 ```powershell
 $env:MAKEFUN_OUTPUT_DIR = "out"
 node main.ts
 ```
 
-The entrypoint packages the static files and four unedited browser screenshots using the supplied make.fun vendor file. The game itself uses classic scripts, procedural SVG artwork and synthesized audio. MIT licensed.
+The entrypoint packages `game/` and four unedited offline browser screenshots using the unchanged `vendor/makefun-game.ts`. MIT licensed.
 
 <sub>Built for [make.fun](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)</sub>
