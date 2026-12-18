@@ -63,7 +63,7 @@ function desk(){
 }
 function fusion(){
   const [a,b,n]=recipe
-  const t=game.team, {row,lost,alternative,after}=forgePreview(t,recipe)
+  const t=game.team, {row,lost,alternative,after,progress}=forgePreview(t,recipe)
   const pick=name=>enlisted(t.front.find(u=>u?.name===name&&u.star===1),t.front)
   const upgrade=alternative&&enlisted(piece(alternative,2),t.front)
   const lose=lost.length?lost.map(g=>'<s>'+g+' '+guilds[g]+'</s>').join(' &nbsp; '):'−1 unit · one lane opens'
@@ -75,7 +75,7 @@ function fusion(){
     '<div class="choice">'+(alternative?button('star:'+alternative,'★ STAR UP &nbsp; '+alternative+' '+upgrade.atk+'/'+upgrade.hp+' · Keep '+(alternative===a?b:a),'keep'):button('cancel','KEEP BOTH · SAVE FOR ★★','keep'))+
     button('melt','FORGE '+n,'hot')+'</div>'+
     '<div class="peek">'+button('cancel','✕ &nbsp; BACK TO TABLE','link')+board(true)+
-    '<div class="preview">'+(alternative?alternative+' &nbsp; 3/3 → 2/3':'Both originals consumed')+'<br>Alloy &nbsp; '+after.Alloy+'/2 · +3 HP</div></div></section>'
+    '<div class="preview">'+(alternative?alternative+' &nbsp; '+progress+'/3 → '+(progress-1)+'/3':'Both originals consumed')+'<br>Alloy &nbsp; '+after.Alloy+'/2 · '+(after.Alloy>=2?'Active':'At 2')+' +3 HP</div></div></section>'
 }
 function preparing(){
   const t=game.team
@@ -85,7 +85,7 @@ function preparing(){
   const unit=selection()
   const guidance=unit?describe(unit.name):message
   return '<section class="play"><div class="note"><b>ROUND '+game.round+'</b><div>CREW '+count+'/'+game.cap+'</div>'+
-    '<p>'+guidance+'</p>'+(unit?'<p>'+(unit.name===trap?'Pick a trap slot.':'Pick a lane to deploy or swap.')+'</p>'+
+    '<p>'+guidance+'</p>'+(!frame&&!unit?'<small class="income">Interest +'+Math.min(3,Math.floor(game.gold/5))+' · Win streak '+game.streak+'</small>':'')+(unit?'<p>'+(unit.name===trap?'Pick a trap slot.':'Pick a lane to deploy or swap.')+'</p>'+
     (selected.startsWith('front')||selected.startsWith('back')?button('recall','↙ TO HAND','link'):'')+button('sell','Sell · +'+refund(unit),'link')+button('cancel','Cancel','link'):'')+
     '</div>'+board()+'<div class="actions">'+
     (frame?cat('#ffd499')+'<b>AUTO DUEL</b>'+button('speed',fast?'Speed ×3':'Speed ×1','keep'):
@@ -95,7 +95,7 @@ function preparing(){
 function overlay(){
   if(!panel) return ''
   let text=''
-  if(panel==='help') text='<h2>How to play</h2><p>Beat Miso, Clove and Soot before your HP hits zero. You heal 5 after a win. Ties at zero go to the rival.</p><p>Buy from the shop, then click a hand card and a lane. Click a deployed card to move, recall or sell it. Place Cinder behind a lane to stop one attack and deal 4. Traps burn out after battle.</p><p>Match 3 copies for double base stats (one deployed, two in hand), or fuse two deployed ★ cards. Both consume the original.</p><p>Six simultaneous strikes. Empty lanes hit the captain for 1, or 2 at 5+ attack. At 90 mana the next attack casts. Higher surviving attack + HP + armor deals 5 at the bell. A tie costs both 2.</p><p>Each round pays 5 gold, plus 1 per 5 saved (max 3) and up to 2 for consecutive wins. Two XP buys one crew slot.</p><p>Tab + Enter to choose • B battle • F forge • Esc back • M sound</p>'
+  if(panel==='help') text='<h2>How to play</h2><p>Beat Miso, Clove and Soot before your HP hits zero. You heal 5 after a win. Ties at zero go to the rival.</p><p>Buy from the shop, then click a hand card and a lane. Click a deployed card to move, recall or sell it. Place Cinder behind a lane to stop one attack and deal 4. Traps burn out after battle.</p><p>Match 3 copies for double base stats (one deployed, two in hand), or fuse two deployed ★ cards. When you have a triple, forging spends the newest copy and returns the deployed twin to hand.</p><p>Six simultaneous strikes. Empty lanes hit the captain for 1, or 2 at 5+ attack. At 90 mana the next attack casts. Higher surviving attack + HP + armor deals 5 at the bell. A tie costs both 2.</p><p>Each round pays 5 gold, plus 1 per 5 saved (max 3) and up to 2 for consecutive wins. Two XP buys one crew slot.</p><p>Tab + Enter to choose • B battle • F forge • Esc back • M sound</p>'
   if(panel==='guide') text='<h2>Forge book</h2>'+recipes.map(([a,b,n])=>'<p>'+a+' + '+b+' → <b>'+n+'</b> '+units[n][1]+'/'+units[n][2]+'<br>'+units[n][5]+'. Lose both originals and their bonds.</p>').join('')+
     '<h3>Two matching guilds buff their members</h3>'+Object.entries(bondCounts(game.team.front)).map(([k,v])=>'<p>'+k+' '+v+'/2 · '+guilds[k]+' — '+Object.keys(units).filter(n=>units[n][3].includes(k)).join(', ')+'</p>').join('')
   if(panel==='log') text='<h2>Round history</h2>'+(game.log.map(l=>'<p>'+l+'</p>').join('')||'<p>The first bell has yet to ring.</p>')

@@ -7,7 +7,7 @@ function absorb(target,amount){
   target.armor-=blocked
   target.hp=Math.max(0,target.hp-amount+blocked)
 }
-function volley(side,enemy){
+function volley(side,enemy,opposingHP){
   const hits=[]
   for(const [lane,u] of side.front.entries()){
     if(!u) continue
@@ -31,11 +31,11 @@ function volley(side,enemy){
         case 'snipe': hits.push([-1,2]); break
         case 'kiln': u.armor+=3; hit*=2; break
         case 'double': hit*=2; break
-        case 'mend': for(const ally of crew) ally.hp=Math.min(ally.max,ally.hp+2); break
+        case 'mend': for(const ally of crew) if(ally.hp>0) ally.hp=Math.min(ally.max,ally.hp+2); break
         case 'wall': for(const ally of crew) ally.armor+=2; break
         case 'song': case 'gust': for(const ally of crew) ally.atk+=u.spell==='song'?1:2; break
         case 'hook': case 'leech': {
-          const drain=Math.min(enemy.front[lane]?.hp||0,u.spell==='hook'?5:3)
+          const drain=Math.min(opposingHP[lane],u.spell==='hook'?5:3)
           u.hp=Math.min(u.max,u.hp+drain)
           hit+=drain
           break
@@ -59,7 +59,8 @@ function resolveDuel(player,foe,life,foeLife){
   const save=()=>frames.push(structuredClone({p,e}))
   save()
   for(let beat=1;beat<=6&&p.hp&&e.hp;beat++){
-    const left=volley(p,e), right=volley(e,p)
+    const playerHP=p.front.map(u=>u?.hp||0), rivalHP=e.front.map(u=>u?.hp||0)
+    const left=volley(p,e,rivalHP), right=volley(e,p,playerHP)
     receive(e,left)
     receive(p,right)
     save()
