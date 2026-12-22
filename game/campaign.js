@@ -30,6 +30,7 @@ function newRival() {
 }
 
 function startCampaign() {
+  fast = false
   game = {
     seed: 1218,
     team: openingTeam(),
@@ -48,7 +49,7 @@ function startCampaign() {
   }
   newRival()
   screenName = 'play'
-  message = 'Step 1/3: Buy Guard on the left of the shop to unlock ★ Star Up vs ⚒ Forge.'
+  message = '买下商店最左边的守炉卫，比较升星与融合。'
   selected = recipe = panel = frame = null
   chime(262, 392, 523)
 }
@@ -77,11 +78,11 @@ function chooseSlot(id) {
   const picked = selection()
   if (group === 'hand' || !picked) {
     if (t[group][i]) selected = id
-    else message = 'Select a card in your hand first.'
+    else message = '请先选一张手牌。'
     return
   }
   if (isTrapName(picked.name) !== (group === 'back')) {
-    message = isTrapName(picked.name) ? 'Traps go in rear-row trap slots.' : 'Units go in the front row.'
+    message = isTrapName(picked.name) ? '陷阱只能放在后排。' : '单位只能放在前排。'
     selected = null
     return
   }
@@ -90,7 +91,7 @@ function chooseSlot(id) {
   if (selected.startsWith('hand')) {
     if (group === 'front' && !row[i] && row.filter(Boolean).length >= game.cap) {
       selected = null
-      message = 'Crew full. Swap with a unit or buy XP twice for another slot.'
+      message = '上阵已满。可换下场上单位，或买经验扩充队伍。'
       return
     }
     const replaced = row[i]
@@ -98,7 +99,7 @@ function chooseSlot(id) {
     t.hand.splice(j, 1, ...(replaced ? [group === 'back' ? piece(replaced) : replaced] : []))
   } else [row[i], row[j]] = [row[j], row[i]]
   selected = null
-  message = 'Crew ready. Watch rival rear traps or press Battle.'
+  message = '布阵完毕，留意对方陷阱，准备开战。'
   chime(247, 370)
 }
 
@@ -127,10 +128,11 @@ function finishDuel() {
   }
   game.life = frame.p.hp
   game.foeLife = frame.e.hp
+  const enemyLoss = frame.e.hpLost
   frame = null
   game.team.back.fill(null)
   game.foe.back.fill(null)
-  game.log.push('Round ' + game.round + ' vs ' + rival.name + ' (' + rival.tag + ') · You ' + game.life + ' HP (-' + game.lastBattle.hpLost + ' HP) / Rival ' + game.foeLife + ' HP')
+  game.log.push(`第 ${game.round} 回合 · ${host(rival)}（${hostsCN[rival.name][1]}）｜我方 ${game.life}（−${game.lastBattle.hpLost}） · 对手 ${game.foeLife}（−${enemyLoss}）`)
   if (!game.life) { screenName = 'loss'; chime(330, 262, 196, 131); return }
   const win = !game.foeLife
   if (win && game.level === rivals.length - 1) { screenName = 'win'; chime(330, 415, 494, 659, 988); return }
@@ -149,9 +151,11 @@ function finishDuel() {
   game.gold += bonus
   restock()
   const next = rivals[game.level]
-  message = (win ? rival.name + ' beaten! Heal 5. Next: ' + next.name + ' (' + next.archetype + ').' : rival.name + ' stands! Check rear traps and adjust lanes.') + ' +' + bonus + ' gold.'
+  message = (win ? '击败' + host(rival) + '！回复 5 点生命，下一位是' + host(next) : host(rival) + '仍在坚守，留意后排陷阱') + '。金币 +' + bonus
 }
 
+// Playback never re-simulates a duel or advances the campaign RNG.
+let playback
 function fight() {
   const rival = rivals[game.level]
   const frames = resolveDuel(game.team, game.foe, game.life, game.foeLife, {
@@ -160,20 +164,39 @@ function fight() {
   })
   selected = null
   beat = 0
+  let timer
+  function settle() {
+    clearTimeout(timer)
+    playback = null
+    frame = frames.at(-1)
+    finishDuel()
+    render()
+  }
+  function schedule() {
+    clearTimeout(timer)
+    timer = setTimeout(tick, fast ? 345 : 690)
+  }
   function tick() {
-    if (beat === frames.length) { finishDuel(); render(); return }
+    if (beat === frames.length) return settle()
     frame = frames[beat++]
-    message = beat === 1 ? 'The bell rings!' : beat === frames.length && frames.length === 8 ? 'Bell damage (cap ' + CAPTAIN_ROUND_DAMAGE_CAP + ')' : 'Strike ' + (beat - 1) + ' of 6'
+    message = beat === 1 ? '开战！' : beat === 8 ? '终场钟响，清算伤害' : '第 ' + (beat - 1) + ' 次交锋，共 6 次'
     render()
     if (beat > 1) chime(beat % 2 ? 147 : 196)
-    setTimeout(tick, fast ? 225 : 690)
+    schedule()
   }
+  playback = { settle, schedule }
   tick()
 }
 
+let ready = false
 function act(id) {
+  if (!ready) return
   if (id === 'sound') { sound = !sound; render(); return }
-  if (frame) { if (id === 'speed') { fast = !fast; render() } return }
+  if (frame) {
+    if (id === 'speed') { fast = !fast; playback.schedule(); render() }
+    if (id === 'skip') playback.settle()
+    return
+  }
   if (panel) { if (id === 'close') { panel = null; render() } return }
   if (id === 'help' || id === 'log' || id === 'guide') panel = id
   else if (id === 'start') startCampaign()
@@ -186,14 +209,7 @@ function act(id) {
       game.decisions.starred.push({ unit: name, round: game.round })
       recipe = selected = null
       const kept = Object.entries(bondCounts(game.team.front)).filter(([, v]) => v >= 2).map(([k]) => k)
-      const bondMsg = kept.length === 2
-        ? 'Both bonds kept.'
-        : kept.length === 1
-          ? kept[0] + ' bond kept.'
-          : kept.length > 2
-            ? 'All ' + kept.length + ' bonds kept.'
-            : 'Double base stats, both lanes kept.'
-      message = name + ' ★★! ' + bondMsg + ' Press Battle or deploy a trap.'
+      message = cn(name) + '升至二星！基础攻血翻倍。' + (kept.length ? '保住' + bondList(kept) + '羁绊。' : '两路都有人守。')
       chime(440, 554, 659, 880)
     }
   } else if (id === 'melt' && recipe) {
@@ -209,7 +225,7 @@ function act(id) {
       })
       for (const b of preview.lost) if (!game.decisions.brokenBonds.includes(b)) game.decisions.brokenBonds.push(b)
       for (const l of preview.vacated.lanes) if (!game.decisions.vacatedLanes.includes(l)) game.decisions.vacatedLanes.push(l)
-      message = recipe.result + ' forged! Lane ' + preview.vacated.lanes.join(', ') + ' is now empty — fill it from hand or battle.'
+      message = '已融合' + cn(recipe.result) + '，第 ' + preview.vacated.lanes.join('、') + ' 路空出，可从手牌补位。'
       recipe = selected = null
       chime(165, 330, 494, 659)
     }
@@ -223,32 +239,32 @@ function act(id) {
     const i = Number(id.slice(3)), name = game.shop[i]
     selected = null
     if (!name) return
-    if (game.gold < cost(name)) message = 'Short on gold. Sell a card or battle.'
-    else if (game.team.hand.length === 6) message = 'Hand full. Deploy or sell a card.'
+    if (game.gold < cost(name)) message = '金币不足，卖牌或开战赚取金币。'
+    else if (game.team.hand.length === 6) message = '手牌已满，请上阵或卖出一张牌。'
     else {
       game.gold -= cost(name)
       game.shop[i] = null
       game.team.hand.push(piece(name))
       const choice = smelts(game.team).find(r => r.ingredients.includes(name) && starOptions(game.team).includes(name))
-      message = choice ? 'Three copies! Compare STAR UP (keep bonds) vs FORGE (empty a lane).' : 'Bought ' + name + '. Click it in hand, then pick a lane.'
+      message = choice ? '三张齐了！升星保留羁绊，融合会空出一路。' : '买下了' + cn(name) + '，点选手牌后再选位置。'
       if (choice) recipe = choice
       chime(523, 784)
     }
   } else if (id === 'xp' && game.gold >= 2 && game.cap < 5) {
     game.gold -= 2
-    if (++game.xp === 2) { game.cap++; game.xp = 0; message = 'Crew limit raised to ' + game.cap + '.' }
-    else message = '1 XP to your next crew slot.'
+    if (++game.xp === 2) { game.cap++; game.xp = 0; message = '上阵人数增至 ' + game.cap + '。' }
+    else message = '再买 1 点经验即可多上一人。'
   } else if (id === 'roll' && game.gold) { game.gold--; restock(); chime(294, 392) }
   else if (id === 'sell' || id === 'recall') {
     const u = selection(), i = Number(selected.at(-1)), row = selected.slice(0, -1)
     if (!u) { selected = null; return }
-    if (id === 'recall' && game.team.hand.length === 6) { message = 'Hand full.' }
+    if (id === 'recall' && game.team.hand.length === 6) { message = '手牌已满。' }
     else {
       if (row === 'hand') game.team.hand.splice(i, 1)
       else game.team[row][i] = null
       if (id === 'sell') game.gold += refund(u)
       else game.team.hand.push(u)
-      message = u.name + (id === 'sell' ? ' sold.' : ' recalled.')
+      message = cn(u.name) + (id === 'sell' ? '已售出。' : '已收回。')
     }
     selected = null
   } else if (/^(front|back|hand)/.test(id)) chooseSlot(id)
@@ -261,7 +277,7 @@ root.addEventListener('click', e => {
 })
 root.addEventListener('pointerover', e => {
   const target = e.target.closest('[data-tip]'), tip = document.querySelector('#tip')
-  tip.textContent = target?.dataset.tip || ''
+  if (tip) tip.textContent = selected || e.pointerType === 'touch' ? '' : target?.dataset.tip || ''
 })
 document.addEventListener('keydown', e => {
   if (e.repeat) return
@@ -275,4 +291,8 @@ document.addEventListener('keydown', e => {
   }
   if (key === 'enter' && screenName !== 'play' && document.activeElement === document.body) act('start')
 })
-render()
+initAuth().then(allowed => {
+  if (!allowed) throw new Error()
+  ready = true
+  render()
+}).catch(() => { root.textContent = '暂时无法进入酒馆，请稍后重试。' })
